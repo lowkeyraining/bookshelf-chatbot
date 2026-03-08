@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bookshelf — แนะนำหนังสือ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Sarabun:wght@300;400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <style>
+        :root {
+            --cream: #f5ede0;
+            --sand: #e8d5b7;
+            --warm-brown: #a0785a;
+            --dark-brown: #5c3d2e;
+            --espresso: #2c1a0e;
+            --moss: #7a8c6a;
+            --fog: rgba(245, 237, 224, 0.84);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            font-weight: 300;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            position: relative;
+            overflow: visible;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url('https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=1600&q=80');
+            background-size: cover;
+            background-position: center;
+            filter: brightness(0.55) saturate(0.7);
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(160deg, rgba(92,61,46,0.45) 0%, rgba(44,26,14,0.55) 100%);
+            z-index: 1;
+        }
+
+        .chat-container {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 680px;
+            height: 620px;
+            background: var(--fog);
+            backdrop-filter: blur(18px) saturate(1.2);
+            -webkit-backdrop-filter: blur(18px) saturate(1.2);
+            border-radius: 6px;
+            border: 1px solid rgba(255,255,255,0.35);
+            box-shadow: 0 32px 80px rgba(44,26,14,0.5), 0 2px 0 rgba(255,255,255,0.4) inset;
+            display: flex;
+            flex-direction: column;
+            overflow: visible;
+        }
+
+        /* Header */
+        .chat-header {
+            border-radius: 6px 6px 0 0;
+            padding: 18px 24px 14px;
+            border-bottom: 1px solid rgba(160,120,90,0.25);
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(245,237,224,0.5);
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .header-icon { color: var(--warm-brown); display: flex; align-items: center; }
+        .header-left h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3em; font-weight: 700;
+            color: var(--espresso); line-height: 1.1;
+        }
+        .header-left h1 span { font-style: italic; font-weight: 700; color: var(--warm-brown); }
+        .header-left .tagline {
+            font-size: 0.7em; color: var(--warm-brown);
+            letter-spacing: 0.09em; text-transform: uppercase; margin-top: 1px;
+        }
+        .header-right { display: flex; align-items: center; gap: 10px; }
+        .status-badge { display: flex; align-items: center; gap: 5px; font-size: 0.72em; color: var(--warm-brown); }
+        .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #bbb; transition: background 0.4s; }
+        .status-dot.online { background: var(--moss); box-shadow: 0 0 5px var(--moss); }
+        .status-dot.offline { background: #c0785a; }
+        .icon-btn {
+            background: none; border: 1px solid rgba(160,120,90,0.35);
+            color: var(--warm-brown); padding: 5px 8px; border-radius: 3px;
+            cursor: pointer; display: flex; align-items: center; gap: 5px;
+            font-family: 'Sarabun', sans-serif; font-size: 0.73em; transition: all 0.2s;
+        }
+        .icon-btn:hover { background: var(--warm-brown); color: var(--cream); border-color: var(--warm-brown); }
+
+        /* Model selector */
+        .model-selector {
+            padding: 7px 24px; background: rgba(232,213,183,0.3);
+            border-bottom: 1px solid rgba(160,120,90,0.15);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .model-selector label {
+            font-size: 0.7em; color: var(--warm-brown);
+            letter-spacing: 0.07em; text-transform: uppercase;
+            display: flex; align-items: center; gap: 4px;
+        }
+        #modelSelect {
+            background: transparent; border: none;
+            border-bottom: 1px solid rgba(160,120,90,0.4);
+            color: var(--dark-brown); font-family: 'Sarabun', sans-serif;
+            font-size: 0.78em; padding: 2px 4px; outline: none; cursor: pointer;
+        }
+
+        /* Genre screen */
+        .genre-screen {
+            flex: 1; display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            padding: 32px 48px; gap: 20px;
+        }
+        .genre-screen .intro-icon { color: var(--warm-brown); opacity: 0.7; }
+        .genre-screen h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.2em; color: var(--espresso); text-align: center;
+        }
+        .genre-screen p {
+            font-size: 0.85em; color: var(--warm-brown);
+            text-align: center; line-height: 1.7;
+        }
+
+        /* Dropdown group */
+        .dropdown-group {
+            width: 100%; display: flex; flex-direction: column; gap: 10px;
+        }
+        .dropdown-group > .group-label {
+            font-size: 0.75em; color: var(--warm-brown);
+            letter-spacing: 0.07em; text-transform: uppercase;
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        /* Custom select */
+        .custom-select { position: relative; width: 100%; user-select: none; }
+
+        .custom-select-trigger {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.65);
+            border: 1px solid rgba(160,120,90,0.35);
+            border-radius: 3px; padding: 11px 14px;
+            cursor: pointer; transition: all 0.2s;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 0.88em; color: rgba(160,120,90,0.65);
+        }
+        .custom-select-trigger:hover,
+        .custom-select.open .custom-select-trigger {
+            border-color: var(--warm-brown);
+            background: rgba(255,255,255,0.85);
+        }
+        .custom-select-trigger.has-value { color: var(--espresso); }
+        .trigger-icon { color: var(--warm-brown); display: flex; flex-shrink: 0; }
+        .trigger-label { flex: 1; }
+        .trigger-arrow { color: var(--warm-brown); display: flex; transition: transform 0.2s; }
+        .custom-select.open .trigger-arrow { transform: rotate(180deg); }
+
+        .custom-dropdown {
+            display: none; position: absolute;
+            top: calc(100% + 4px); left: 0; right: 0;
+            background: rgba(250,242,230,0.97);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(160,120,90,0.3);
+            border-radius: 3px;
+            box-shadow: 0 8px 24px rgba(44,26,14,0.18);
+            z-index: 100; max-height: 220px; overflow-y: auto;
+        }
+        .custom-select.open .custom-dropdown { display: block; }
+        .custom-dropdown::-webkit-scrollbar { width: 4px; }
+        .custom-dropdown::-webkit-scrollbar-thumb { background: rgba(160,120,90,0.3); border-radius: 2px; }
+
+        .dropdown-option {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 14px; cursor: pointer;
+            font-family: 'Sarabun', sans-serif;
+            font-size: 0.86em; color: var(--espresso);
+            transition: background 0.15s;
+            border-bottom: 1px solid rgba(160,120,90,0.08);
+        }
+        .dropdown-option:last-child { border-bottom: none; }
+        .dropdown-option:hover { background: rgba(160,120,90,0.1); }
+        .dropdown-option.active { background: rgba(92,61,46,0.08); font-weight: 500; }
+        .opt-icon { color: var(--warm-brown); display: flex; flex-shrink: 0; }
+
+        /* Other input */
+        .other-input-wrap { display: none; }
+        .other-input-wrap input {
+            width: 100%; background: rgba(255,255,255,0.65);
+            border: 1px solid rgba(160,120,90,0.35); border-radius: 3px;
+            padding: 11px 16px; font-family: 'Sarabun', sans-serif;
+            font-size: 0.88em; color: var(--espresso); outline: none; transition: border-color 0.2s;
+        }
+        .other-input-wrap input:focus { border-color: var(--warm-brown); background: rgba(255,255,255,0.85); }
+        .other-input-wrap input::placeholder { color: rgba(160,120,90,0.55); }
+
+        .start-btn {
+            background: var(--dark-brown); color: var(--cream);
+            border: none; padding: 12px 36px; border-radius: 3px;
+            font-family: 'Sarabun', sans-serif; font-size: 0.88em;
+            letter-spacing: 0.05em; cursor: pointer;
+            display: flex; align-items: center; gap: 8px;
+            transition: all 0.2s; margin-top: 4px;
+        }
+        .start-btn:hover { background: var(--espresso); }
+        .start-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        /* Chat messages */
+        .chat-messages {
+            flex: 1; overflow-y: auto; padding: 20px 24px;
+            display: flex; flex-direction: column; gap: 14px;
+        }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-track { background: transparent; }
+        .chat-messages::-webkit-scrollbar-thumb { background: rgba(160,120,90,0.3); border-radius: 2px; }
+
+        .message {
+            display: flex; align-items: flex-end; gap: 8px;
+            animation: rise 0.3s ease forwards; opacity: 0;
+        }
+        @keyframes rise {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message.user { flex-direction: row-reverse; }
+        .message-avatar {
+            width: 30px; height: 30px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0; border: 1px solid rgba(160,120,90,0.3);
+        }
+        .message.bot .message-avatar { background: var(--sand); color: var(--dark-brown); }
+        .message.user .message-avatar { background: var(--dark-brown); color: var(--cream); }
+        .message-content {
+            max-width: 72%; padding: 11px 15px;
+            font-size: 0.88em; line-height: 1.7;
+            white-space: pre-wrap; word-wrap: break-word;
+        }
+        .message.bot .message-content {
+            background: rgba(255,255,255,0.65); color: var(--espresso);
+            border-radius: 0 12px 12px 12px; border: 1px solid rgba(160,120,90,0.2);
+        }
+        .message.user .message-content {
+            background: var(--dark-brown); color: var(--cream);
+            border-radius: 12px 0 12px 12px;
+        }
+
+        /* Typing */
+        .typing-indicator { display: none; align-items: center; gap: 8px; padding: 0 24px 6px; }
+        .typing-dots {
+            background: rgba(255,255,255,0.65); border: 1px solid rgba(160,120,90,0.2);
+            border-radius: 0 12px 12px 12px; padding: 11px 15px;
+            display: flex; gap: 4px; align-items: center;
+        }
+        .typing-dots span {
+            width: 5px; height: 5px; background: var(--warm-brown);
+            border-radius: 50%; animation: bob 1.2s infinite; opacity: 0.5;
+        }
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bob {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+            30% { transform: translateY(-5px); opacity: 1; }
+        }
+
+        .error-message {
+            background: rgba(192,120,90,0.15); border-left: 3px solid var(--warm-brown);
+            color: var(--dark-brown); padding: 7px 16px; margin: 0 24px;
+            display: none; font-size: 0.78em;
+        }
+
+        /* Input area */
+        .chat-input-area {
+            border-radius: 0 0 6px 6px;
+            padding: 14px 24px 18px; background: rgba(245,237,224,0.5);
+            border-top: 1px solid rgba(160,120,90,0.2);
+        }
+        .input-wrapper {
+            display: flex; align-items: center; gap: 8px;
+            background: rgba(255,255,255,0.6); border: 1px solid rgba(160,120,90,0.3);
+            border-radius: 3px; padding: 4px 4px 4px 14px; transition: border-color 0.2s;
+        }
+        .input-wrapper:focus-within { border-color: var(--warm-brown); background: rgba(255,255,255,0.8); }
+        .input-icon { color: rgba(160,120,90,0.5); display: flex; }
+        #messageInput {
+            flex: 1; background: none; border: none; outline: none;
+            font-family: 'Sarabun', sans-serif; font-size: 0.86em;
+            color: var(--espresso); padding: 8px 0;
+        }
+        #messageInput::placeholder { color: rgba(160,120,90,0.55); }
+        #sendBtn {
+            background: var(--dark-brown); color: var(--cream);
+            border: none; padding: 9px 16px; border-radius: 2px;
+            cursor: pointer; display: flex; align-items: center; gap: 6px;
+            font-family: 'Sarabun', sans-serif; font-size: 0.8em; transition: all 0.2s;
+        }
+        #sendBtn:hover:not(:disabled) { background: var(--espresso); }
+        #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .chat-container { height: calc(100vh - 20px); }
+            .genre-screen { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+<div class="chat-container">
+
+    <!-- Header -->
+    <div class="chat-header">
+        <div class="header-left">
+            <div class="header-icon"><i data-lucide="book-open" style="width:22px;height:22px"></i></div>
+            <div>
+                <h1><span>Bookshelf</span></h1>
+                <div class="tagline">ผู้ช่วยแนะนำหนังสือ</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="status-badge">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">กำลังเชื่อมต่อ...</span>
+            </div>
+            <button class="icon-btn" id="clearBtn">
+                <i data-lucide="rotate-ccw" style="width:13px;height:13px"></i>
+                เริ่มใหม่
+            </button>
+        </div>
+    </div>
+
+    <!-- Model selector -->
+    <div class="model-selector">
+        <label for="modelSelect">
+            <i data-lucide="cpu" style="width:12px;height:12px"></i>
+            Model
+        </label>
+        <select id="modelSelect">
+            <option value="llama2">llama2</option>
+            <option value="llama3.2">llama3.2</option>
+            <option value="mistral">mistral</option>
+            <option value="codellama">codellama</option>
+            <option value="gemma">gemma</option>
+        </select>
+    </div>
+
+    <div class="error-message" id="errorMessage"></div>
+
+    <!-- Genre screen -->
+    <div class="genre-screen" id="genreScreen">
+        <div class="intro-icon"><i data-lucide="book-marked" style="width:40px;height:40px"></i></div>
+        <h2>วันนี้อยากอ่านแนวไหน?</h2>
+        <p>เลือกประเภทหนังสือที่สนใจ<br>แล้วเราจะแนะนำให้เหมาะกับคุณโดยเฉพาะ</p>
+
+        <div class="dropdown-group">
+            <div class="group-label">
+                <i data-lucide="layers" style="width:13px;height:13px"></i>
+                ประเภทหนังสือ
+            </div>
+
+            <!-- Custom dropdown -->
+            <div class="custom-select" id="customSelect">
+                <div class="custom-select-trigger" id="selectTrigger">
+                    <span class="trigger-icon"><i data-lucide="chevron-down" style="width:15px;height:15px"></i></span>
+                    <span class="trigger-label" id="triggerLabel">— เลือกแนวหนังสือ —</span>
+                    <span class="trigger-arrow"><i data-lucide="chevron-down" style="width:15px;height:15px"></i></span>
+                </div>
+                <div class="custom-dropdown" id="customDropdown">
+                    <div class="dropdown-option" data-value="นิยาย / Fiction" data-icon="feather">
+                        <span class="opt-icon"><i data-lucide="feather" style="width:15px;height:15px"></i></span>
+                        นิยาย / Fiction
+                    </div>
+                    <div class="dropdown-option" data-value="สยองขวัญ / Thriller" data-icon="moon">
+                        <span class="opt-icon"><i data-lucide="moon" style="width:15px;height:15px"></i></span>
+                        สยองขวัญ / Thriller
+                    </div>
+                    <div class="dropdown-option" data-value="โรแมนติก / Romance" data-icon="heart">
+                        <span class="opt-icon"><i data-lucide="heart" style="width:15px;height:15px"></i></span>
+                        โรแมนติก / Romance
+                    </div>
+                    <div class="dropdown-option" data-value="พัฒนาตนเอง / Self-help" data-icon="trending-up">
+                        <span class="opt-icon"><i data-lucide="trending-up" style="width:15px;height:15px"></i></span>
+                        พัฒนาตนเอง / Self-help
+                    </div>
+                    <div class="dropdown-option" data-value="ประวัติศาสตร์ / History" data-icon="landmark">
+                        <span class="opt-icon"><i data-lucide="landmark" style="width:15px;height:15px"></i></span>
+                        ประวัติศาสตร์ / History
+                    </div>
+                    <div class="dropdown-option" data-value="Sci-Fi / แฟนตาซี" data-icon="rocket">
+                        <span class="opt-icon"><i data-lucide="rocket" style="width:15px;height:15px"></i></span>
+                        Sci-Fi / แฟนตาซี
+                    </div>
+                    <div class="dropdown-option" data-value="ธุรกิจ / Business" data-icon="briefcase">
+                        <span class="opt-icon"><i data-lucide="briefcase" style="width:15px;height:15px"></i></span>
+                        ธุรกิจ / การเงิน
+                    </div>
+                    <div class="dropdown-option" data-value="ปรัชญา / Philosophy" data-icon="lightbulb">
+                        <span class="opt-icon"><i data-lucide="lightbulb" style="width:15px;height:15px"></i></span>
+                        ปรัชญา / จิตวิทยา
+                    </div>
+                    <div class="dropdown-option" data-value="การ์ตูน / Manga" data-icon="palette">
+                        <span class="opt-icon"><i data-lucide="palette" style="width:15px;height:15px"></i></span>
+                        การ์ตูน / Manga
+                    </div>
+                    <div class="dropdown-option" data-value="ท่องเที่ยว / Travel" data-icon="plane">
+                        <span class="opt-icon"><i data-lucide="plane" style="width:15px;height:15px"></i></span>
+                        ท่องเที่ยว / Travel
+                    </div>
+                    <div class="dropdown-option" data-value="other" data-icon="plus-circle">
+                        <span class="opt-icon"><i data-lucide="plus-circle" style="width:15px;height:15px"></i></span>
+                        อื่นๆ (ระบุเอง)
+                    </div>
+                </div>
+            </div>
+
+            <div class="other-input-wrap" id="otherInputWrap">
+                <input type="text" id="otherText" placeholder="เช่น อาหาร กีฬา สุขภาพ การเมือง...">
+            </div>
+        </div>
+
+        <button class="start-btn" id="startBtn" disabled>
+            <i data-lucide="message-circle" style="width:16px;height:16px"></i>
+            เริ่มแชต
+        </button>
+    </div>
+
+    <!-- Chat -->
+    <div class="chat-messages hidden" id="chatMessages"></div>
+    <div class="typing-indicator hidden" id="typingIndicator">
+        <div style="width:30px"></div>
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+    </div>
+    <div class="chat-input-area hidden" id="inputArea">
+        <div class="input-wrapper">
+            <div class="input-icon"><i data-lucide="message-square" style="width:15px;height:15px"></i></div>
+            <input type="text" id="messageInput" placeholder="พิมพ์ข้อความ..." autocomplete="off">
+            <button id="sendBtn">
+                ส่ง <i data-lucide="send" style="width:13px;height:13px"></i>
+            </button>
+        </div>
+    </div>
+
+</div>
+<script src="chat.js"></script>
+</body>
+</html>
